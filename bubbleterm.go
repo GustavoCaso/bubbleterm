@@ -30,7 +30,7 @@ type Model struct {
 	// scrollOffset is how many lines the view is scrolled back into the
 	// scrollback history; 0 means the live screen is shown.
 	scrollOffset int
-	// scrollbackLen is the length last measure against scrollOffset 
+	// scrollbackLen is the length last measure against scrollOffset
 	// used to keep a scrolled view anchored when new output arrives.
 	scrollbackLen int
 }
@@ -138,6 +138,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.focused || msg.Content == "" {
 			return m, nil
 		}
+		// Like typing, pasting returns the view to the live screen.
+		m.ResetScroll()
 		return m, sendPaste(m.emulator, msg.Content)
 
 	case tea.MouseClickMsg:
@@ -281,6 +283,7 @@ func (m *Model) SendInput(input string) tea.Cmd {
 // Paste sends text to the terminal as a paste, wrapping it in bracketed paste
 // sequences when the running program has enabled bracketed paste mode.
 func (m *Model) Paste(text string) tea.Cmd {
+	m.ResetScroll()
 	return sendPaste(m.emulator, text)
 }
 

@@ -1173,6 +1173,25 @@ func TestModelSendInputResetsScroll(t *testing.T) {
 	}
 }
 
+func TestModelPasteResetsScroll(t *testing.T) {
+	paths := map[string]func(*Model){
+		"PasteMsg": func(m *Model) { m.Update(tea.PasteMsg{Content: "x"}) },
+		"Paste":    func(m *Model) { m.Paste("x") },
+	}
+	for name, paste := range paths {
+		t.Run(name, func(t *testing.T) {
+			model, pw := newScrollTestModel(t)
+			feedLines(t, model, pw, 0, 12, 8)
+			model.ScrollUp(3)
+
+			paste(model)
+			if got := model.ScrollOffset(); got != 0 {
+				t.Fatalf("ScrollOffset after paste = %d, want 0", got)
+			}
+		})
+	}
+}
+
 func TestModelScrollOffsetAnchoredOnNewOutput(t *testing.T) {
 	model, pw := newScrollTestModel(t)
 	feedLines(t, model, pw, 0, 12, 8)
@@ -1255,7 +1274,6 @@ func TestModelScrolledViewHasScreenHeight(t *testing.T) {
 	}
 }
 
-
 func BenchmarkPollLatency(b *testing.B) {
 	pr, pw := io.Pipe()
 	_, iw := io.Pipe()
@@ -1303,8 +1321,8 @@ func sendPasteMsg(t *testing.T, content, want string, enable bool) string {
 	}
 	defer model.Close()
 	defer outW.Close()
-	
-	if enable {	
+
+	if enable {
 		// Enable the mode, then print a marker so we know the emulator has
 		// processed the DECSET before pasting.
 		if _, err := outW.Write(fmt.Append([]byte(ansi.SetModeBracketedPaste), "ready")); err != nil {
