@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -525,12 +524,7 @@ func (e *Emulator) StartCommand(cmd *exec.Cmd) error {
 	cmd.Stderr = e.tty
 
 	// Set up process group for proper signal handling
-	if cmd.SysProcAttr == nil {
-		cmd.SysProcAttr = &syscall.SysProcAttr{}
-	}
-	cmd.SysProcAttr.Setctty = true
-	cmd.SysProcAttr.Setsid = true
-	// Don't set Ctty explicitly - let the system handle it
+	setControllingTTY(cmd)
 
 	// Store the command reference
 	e.cmd = cmd
